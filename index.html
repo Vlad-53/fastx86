@@ -14,7 +14,7 @@
 <body>
   <main class="app">
     <header class="topbar">
-      <button class="brand" id="resetButton" title="Перезагрузить">
+      <button class="brand" id="settingsButton" title="Настройки">
         <span class="brand-mark">FX</span>
         <span>Fastx86</span>
       </button>
@@ -26,14 +26,66 @@
         <button id="fullscreenButton" class="icon-button" title="Полный экран" aria-label="Полный экран">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
         </button>
-        <label class="icon-button" title="Открыть .img образ" aria-label="Открыть образ">
+        <label class="icon-button" title="Выбрать образ" aria-label="Выбрать образ">
           <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/></svg>
-          <input id="imageInput" type="file" accept=".img,.ima,.bin,.iso" hidden>
+          <input id="imageInput" type="file" accept=".img,.ima,.bin,.iso,.flp" hidden>
         </label>
       </div>
     </header>
 
-    <section class="machine" id="machine">
+    <section class="setup-panel" id="setupPanel">
+      <div class="setup-card">
+        <div class="setup-heading">
+          <span class="eyebrow">ВИРТУАЛЬНАЯ МАШИНА</span>
+          <h1>Настройте компьютер</h1>
+          <p>Выберите параметры и нажмите «Запустить». Без своего образа запустится встроенная демонстрационная система.</p>
+        </div>
+
+        <div class="settings-grid">
+          <label class="setting">
+            <span>Оперативная память</span>
+            <select id="ramSelect">
+              <option value="32">32 МБ</option>
+              <option value="64" selected>64 МБ</option>
+              <option value="128">128 МБ</option>
+              <option value="256">256 МБ</option>
+            </select>
+          </label>
+          <label class="setting">
+            <span>Виртуальный диск</span>
+            <select id="diskSelect">
+              <option value="32">32 МБ</option>
+              <option value="64" selected>64 МБ</option>
+              <option value="128">128 МБ</option>
+              <option value="256">256 МБ</option>
+            </select>
+          </label>
+          <label class="setting setting-wide">
+            <span>Профиль процессора</span>
+            <select id="cpuSelect">
+              <option value="default" selected>Обычный x86</option>
+              <option value="legacy">Совместимость со старыми ОС</option>
+            </select>
+            <small>Эмулятор использует одно виртуальное ядро; профиль совместимости ограничивает CPUID.</small>
+          </label>
+        </div>
+
+        <div class="image-choice">
+          <div class="image-info">
+            <span class="image-icon">▣</span>
+            <span>
+              <b id="imageName">Встроенный загрузочный образ</b>
+              <small id="imageHint">Можно выбрать ISO, IMG или другой образ</small>
+            </span>
+          </div>
+          <button type="button" class="secondary-button" id="chooseImageButton">Выбрать образ</button>
+        </div>
+        <p class="disk-note">Пустой виртуальный диск создаётся заново при каждом запуске и не сохраняется после перезагрузки страницы.</p>
+        <button type="button" class="start-button" id="startButton">Запустить</button>
+      </div>
+    </section>
+
+    <section class="machine" id="machine" hidden>
       <div id="screen" class="screen" aria-label="Экран эмулятора">
         <div class="boot-placeholder" id="bootPlaceholder">
           <div class="loader"></div>

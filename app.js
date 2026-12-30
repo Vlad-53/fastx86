@@ -3,16 +3,19 @@
 
   const state = {
     emulator: null,
-    libraryReady: false,
-    bootUrl: "./boot.img",
-    bootName: "boot.img"
+    imageUrl: null,
+    imageName: "",
+    imageObjectUrl: null
   };
 
   const status = document.getElementById("status");
   const statusText = document.getElementById("statusText");
   const screen = document.getElementById("screen");
+  const machine = document.getElementById("machine");
+  const setupPanel = document.getElementById("setupPanel");
   const placeholder = document.getElementById("bootPlaceholder");
   const toast = document.getElementById("toast");
+  const imageInput = document.getElementById("imageInput");
   let toastTimer;
 
   function setStatus(text, type = "") {
@@ -60,9 +63,9 @@
     return "./vendor/v86/" + path;
   }
 
-  async function start(url = state.bootUrl, name = state.bootName) {
+  async function start() {
     try {
-      setStatus("Загрузка образа");
+      setStatus("Запуск компьютера");
       await ensureV86();
 
       if (state.emulator) {
@@ -70,44 +73,60 @@
         state.emulator.destroy();
         state.emulator = null;
       }
-      placeholder?.remove();
 
-      const emulator = new V86({
+      const ramMegabytes = Number(document.getElementById("ramSelect").value);
+      const ramSize = ramMegabytes * 1024 * 1024;
+      const diskSize = Number(document.getElementById("diskSelect").value) * 1024 * 1024;
+      const extension = state.imageName.toLowerCase().split(".").pop();
+      const isIso = extension === "iso";
+      const isHardDiskImage = extension === "img";
+      const image = state.imageUrl
+        ? { url: state.imageUrl, async: true }
+        : { url: "./boot.img?v=2", async: true };
+      const name = state.imageName || "Встроенная система";
+      const options = {
         wasm_path: cdn("build/v86.wasm"),
         bios: { url: cdn("bios/seabios.bin") },
         vga_bios: { url: cdn("bios/vgabios.bin") },
-        floppy: { url, async: true },
-        memory_size: 64 * 1024 * 1024,
+        hda: isHardDiskImage ? image : { buffer: new ArrayBuffer(diskSize) },
+        memory_size: ramSize,
         vga_memory_size: 8 * 1024 * 1024,
         screen_container: screen,
         autostart: true,
-        disable_mouse: false
-      });
+        disable_mouse: false,
+        boot_order: isIso ? 0x123 : isHardDiskImage ? 0x312 : 0x321
+      };
 
+      if (isIso) {
+        options.cdrom = image;
+      } else if (isHardDiskImage) {
+        options.hdb = { buffer: new ArrayBuffer(diskSize) };
+      } else {
+        options.fda = image;
+      }
+
+      if (document.getElementById("cpuSelect").value === "legacy") {
+        options.cpuid_level = 1;
+      }
+
+      placeholder?.remove();
+      const emulator = new V86(options);
       state.emulator = emulator;
-      state.bootUrl = url;
-      state.bootName = name;
-      state.libraryReady = true;
-      setStatus("Запущено: " + name, "ready");
+      setupPanel.hidden = true;
+      machine.hidden = false;
+      const runningStatus = "Запущено: " + name + " · " + ramMegabytes + " МБ RAM";
+      setStatus(runningStatus, "ready");
 
-      emulator.add_listener("emulator-ready", () => setStatus("Запущено: " + name, "ready"));
+      emulator.add_listener("emulator-ready", () => setStatus(runningStatus, "ready"));
     } catch (error) {
       console.error(error);
       setStatus("Ошибка запуска", "error");
-      if (placeholder) {
+      if (!machine.hidden && placeholder) {
         placeholder.querySelector("span").textContent = error.message || "Не удалось запустить образ";
         placeholder.querySelector(".loader")?.remove();
       }
       showToast("Не удалось загрузить эмулятор");
     }
-  }
-
-  function sendKey(key, down) {
-    if (!state.emulator) return;
-    const code = state.emulator.keyboard_send_key_event
-      ? state.emulator.keyboard_send_key_event
-      : null;
-    if (!code) return;
   }
 
   document.querySelectorAll("[data-key]").forEach((button) => {
@@ -133,16 +152,40 @@
     return codes[key] || 0;
   }
 
-  document.getElementById("imageInput").addEventListener("change", (event) => {
+  function setImage(file, url = null) {
+    if (state.imageObjectUrl) URL.revokeObjectURL(state.imageObjectUrl);
+    state.imageObjectUrl = url || (file ? URL.createObjectURL(file) : null);
+    state.imageUrl = state.imageObjectUrl;
+    state.imageName = file?.name || "";
+    document.getElementById("imageName").textContent = state.imageName || "Встроенный загрузочный образ";
+    document.getElementById("imageHint").textContent = state.imageName
+      ? (state.imageName.toLowerCase().endsWith(".iso")
+        ? "Будет подключён как CD/DVD"
+        : state.imageName.toLowerCase().endsWith(".img")
+          ? "Будет подключён как жёсткий диск"
+          : "Будет подключён как дискета")
+      : "Можно выбрать ISO, IMG или другой образ";
+    setStatus(state.imageName ? "Образ выбран" : "Готов к настройке");
+  }
+
+  imageInput.addEventListener("change", (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    start(url, file.name);
+    setImage(file);
   });
 
-  document.getElementById("resetButton").addEventListener("click", () => {
-    if (state.emulator) state.emulator.restart();
-    else start();
+  document.getElementById("chooseImageButton").addEventListener("click", () => imageInput.click());
+  document.getElementById("startButton").addEventListener("click", start);
+
+  document.getElementById("settingsButton").addEventListener("click", async () => {
+    if (state.emulator) {
+      await state.emulator.stop();
+      state.emulator.destroy();
+      state.emulator = null;
+    }
+    machine.hidden = true;
+    setupPanel.hidden = false;
+    setStatus("Готов к настройке");
   });
 
   document.getElementById("fullscreenButton").addEventListener("click", async () => {
@@ -158,11 +201,11 @@
 
   const params = new URLSearchParams(location.search);
   if (params.get("image")) {
-    state.bootUrl = params.get("image");
-    state.bootName = params.get("image").split("/").pop() || "образ";
+    const url = params.get("image");
+    setImage({ name: url.split("/").pop() || "образ.iso" }, url);
+  } else {
+    setStatus("Готов к настройке");
   }
-
-  start();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js").catch(() => {});

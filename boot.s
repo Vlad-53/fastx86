@@ -55,7 +55,7 @@ print_done:
     ret
 
 banner:
-    .asciz "FASTX86 READY\r\n64 MB RAM  |  VGA  |  BOOT FLOPPY\r\n"
+    .asciz "FASTX86 READY\r\nVGA READY  |  BOOT FLOPPY\r\n"
 prompt_text:
     .asciz "A:\\> "
 crlf:

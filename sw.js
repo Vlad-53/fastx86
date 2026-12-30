@@ -1,6 +1,6 @@
-const CACHE = "fastx86-v3";
+const CACHE = "fastx86-v6";
 const CORE = [
-  "./", "./index.html", "./styles.css", "./app.js", "./boot.img", "./favicon.svg",
+  "./", "./index.html", "./styles.css", "./app.js", "./boot.img?v=2", "./favicon.svg",
   "./vendor/v86/libv86.js", "./vendor/v86/v86.wasm",
   "./vendor/v86/seabios.bin", "./vendor/v86/vgabios.bin"
 ];
