@@ -1,0 +1,10 @@
+{
+  "name": "Fastx86",
+  "short_name": "Fastx86",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "icons": []
+}

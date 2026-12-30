@@ -1,0 +1,25 @@
+{
+  "name": "fastx86",
+  "version": "1.0.0",
+  "description": "Быстрый браузерный x86-эмулятор. Страница сразу загружает встроенный загрузочный образ и поддерживает замену образа одним файлом `.img`, `.ima`, `.bin` или `.iso`.",
+  "main": "app.js",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node --check app.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vlad-53/fastx86.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Vlad-53/fastx86/issues"
+  },
+  "homepage": "https://github.com/Vlad-53/fastx86#readme",
+  "dependencies": {
+    "v86": "0.5.553"
+  }
+}
